@@ -1,4 +1,5 @@
 using EmployeeAccounting.Application.Interfaces;
+using EmployeeAccounting.Application.Services;
 using EmployeeAccounting.Forms;
 using EmployeeAccounting.Infrastructure.Database;
 using Microsoft.Extensions.Configuration;
@@ -27,7 +28,11 @@ static class Program
             IDatabaseInitializer initializer = new DatabaseInitializer(serverConnection, defaultConnection);
             initializer.Initialize();
 
-            System.Windows.Forms.Application.Run(new MainForm());
+            IEmployeeRepository employeeRepository = new EmployeeRepository(defaultConnection);
+            IDictionaryRepository dictionaryRepository = new DictionaryRepository(defaultConnection);
+            var employeeService = new EmployeeService(employeeRepository, new EmployeeValidator());
+
+            System.Windows.Forms.Application.Run(new MainForm(employeeService, dictionaryRepository));
         }
         catch (Exception ex)
         {

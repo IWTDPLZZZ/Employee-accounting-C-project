@@ -14,6 +14,16 @@ public class EmployeeService
         _validator = validator;
     }
 
+    public List<Employee> GetFiltered(Employee filter)
+    {
+        return _employees.GetFiltered(filter);
+    }
+
+    public Employee? GetById(int id)
+    {
+        return _employees.GetById(id);
+    }
+
     public IReadOnlyList<string> Create(Employee employee)
     {
         var errors = _validator.Validate(employee);
@@ -22,7 +32,24 @@ public class EmployeeService
             return errors;
         }
 
-        _employees.Create(employee);
+        employee.Id = _employees.Create(employee);
         return Array.Empty<string>();
+    }
+
+    public IReadOnlyList<string> Update(Employee employee)
+    {
+        var errors = _validator.Validate(employee);
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        _employees.Update(employee);
+        return Array.Empty<string>();
+    }
+
+    public void Dismiss(int id)
+    {
+        _employees.Dismiss(id);
     }
 }

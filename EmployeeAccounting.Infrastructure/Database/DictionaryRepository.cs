@@ -41,7 +41,7 @@ public class DictionaryRepository : IDictionaryRepository
         {
             int id = reader.GetInt32(0);
             string name = reader.GetString(1);
-            string description = reader.GetString(2);
+            string description = reader.IsDBNull(2) ? string.Empty : reader.GetString(2);
             posts.Add(new Post(id, name, description));
         }
         return posts;
@@ -58,8 +58,7 @@ public class DictionaryRepository : IDictionaryRepository
         {
             int id = reader.GetInt32(0);
             string name = reader.GetString(1);
-            string region = reader.GetString(2);
-            cities.Add(new City(id, name, region));
+            cities.Add(new City(id, name, string.Empty));
         }
         return cities;
     }
