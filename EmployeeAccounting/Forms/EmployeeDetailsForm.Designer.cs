@@ -32,6 +32,7 @@ partial class EmployeeDetailsForm
     private PictureBox picPhoto = null!;
     private Button btnPhoto = null!;
     private Label lblStatus = null!;
+    private Button btnReload = null!;
     private Button btnSave = null!;
     private Button btnCancel = null!;
 
@@ -74,6 +75,7 @@ partial class EmployeeDetailsForm
         picPhoto = new PictureBox();
         btnPhoto = new Button();
         lblStatus = new Label();
+        btnReload = new Button();
         btnSave = new Button();
         btnCancel = new Button();
         ((System.ComponentModel.ISupportInitialize)numSalary).BeginInit();
@@ -174,6 +176,12 @@ partial class EmployeeDetailsForm
         lblStatus.Location = new Point(460, 310);
         lblStatus.Text = "Статус: работает";
 
+        btnReload.Location = new Point(460, 360);
+        btnReload.Size = new Size(220, 30);
+        btnReload.Name = "btnReload";
+        btnReload.Text = "Обновить из базы";
+        btnReload.Click += BtnReload_Click;
+
         btnSave.Location = new Point(460, 400);
         btnSave.Size = new Size(100, 30);
         btnSave.Text = "Сохранить";
@@ -214,6 +222,7 @@ partial class EmployeeDetailsForm
         Controls.Add(picPhoto);
         Controls.Add(btnPhoto);
         Controls.Add(lblStatus);
+        Controls.Add(btnReload);
         Controls.Add(btnSave);
         Controls.Add(btnCancel);
         FormBorderStyle = FormBorderStyle.FixedDialog;

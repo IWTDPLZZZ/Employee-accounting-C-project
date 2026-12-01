@@ -1,4 +1,5 @@
 using EmployeeAccounting.Application.Interfaces;
+using EmployeeAccounting.Application.Models;
 using EmployeeAccounting.Domain.Entities;
 using Npgsql;
 
@@ -13,7 +14,7 @@ public class EmployeeRepository : IEmployeeRepository
         _connectionString = connectionString;
     }
 
-    public List<Employee> GetFiltered(Employee filter)
+    public List<Employee> GetFiltered(EmployeeSearchCriteria criteria)
     {
         using var connection = new NpgsqlConnection(_connectionString);
         connection.Open();
@@ -37,36 +38,49 @@ public class EmployeeRepository : IEmployeeRepository
                 e.is_dismissed
             FROM employees e
             JOIN cities c ON e.birth_place_id = c.id
-            JOIN posts p ON e.post_id = p.id
-            JOIN departments d ON e.department_id = d.id
+            LEFT JOIN posts p ON e.post_id = p.id
+            LEFT JOIN departments d ON e.department_id = d.id
             WHERE 1=1
             """;
 
-        if (!string.IsNullOrWhiteSpace(filter.Surname))
+        if (!string.IsNullOrWhiteSpace(criteria.FullName))
         {
             command.CommandText += """
                  AND (
                     e.surname ILIKE @search
                     OR e.name ILIKE @search
                     OR e.middle_name ILIKE @search
+                    OR (e.surname || ' ' || e.name || ' ' || e.middle_name) ILIKE @search
                  )
                 """;
-            command.Parameters.AddWithValue("search", "%" + filter.Surname.Trim() + "%");
+            command.Parameters.AddWithValue("search", "%" + criteria.FullName.Trim() + "%");
         }
 
-        if (filter.DepartmentId > 0)
+        if (criteria.BirthDateFrom != null)
+        {
+            command.CommandText += " AND e.birth_date >= @birthFrom";
+            command.Parameters.AddWithValue("birthFrom", criteria.BirthDateFrom.Value.Date);
+        }
+
+        if (criteria.BirthDateTo != null)
+        {
+            command.CommandText += " AND e.birth_date <= @birthTo";
+            command.Parameters.AddWithValue("birthTo", criteria.BirthDateTo.Value.Date);
+        }
+
+        if (criteria.DepartmentId is > 0)
         {
             command.CommandText += " AND e.department_id = @departmentId";
-            command.Parameters.AddWithValue("departmentId", filter.DepartmentId);
+            command.Parameters.AddWithValue("departmentId", criteria.DepartmentId.Value);
         }
 
-        if (filter.PostId > 0)
+        if (criteria.PostId is > 0)
         {
             command.CommandText += " AND e.post_id = @postId";
-            command.Parameters.AddWithValue("postId", filter.PostId);
+            command.Parameters.AddWithValue("postId", criteria.PostId.Value);
         }
 
-        if (!filter.IsDismissed)
+        if (!criteria.IncludeDismissed)
         {
             command.CommandText += " AND e.is_dismissed = FALSE";
         }
@@ -111,8 +125,8 @@ public class EmployeeRepository : IEmployeeRepository
                 e.is_dismissed
             FROM employees e
             JOIN cities c ON e.birth_place_id = c.id
-            JOIN posts p ON e.post_id = p.id
-            JOIN departments d ON e.department_id = d.id
+            LEFT JOIN posts p ON e.post_id = p.id
+            LEFT JOIN departments d ON e.department_id = d.id
             WHERE e.id = @id
             """,
             connection);
@@ -204,11 +218,11 @@ public class EmployeeRepository : IEmployeeRepository
         command.Parameters.AddWithValue("middleName", employee.MiddleName);
         command.Parameters.AddWithValue("birthDate", employee.BirthDate);
         command.Parameters.AddWithValue("birthPlaceId", employee.BirthPlaceId);
-        command.Parameters.AddWithValue("phone", employee.Phone);
-        command.Parameters.AddWithValue("email", employee.Email);
-        command.Parameters.AddWithValue("currentAddress", employee.CurrentAddress);
-        command.Parameters.AddWithValue("postId", employee.PostId);
-        command.Parameters.AddWithValue("departmentId", employee.DepartmentId);
+        command.Parameters.AddWithValue("phone", DbValue(employee.Phone));
+        command.Parameters.AddWithValue("email", DbValue(employee.Email));
+        command.Parameters.AddWithValue("currentAddress", DbValue(employee.CurrentAddress));
+        command.Parameters.AddWithValue("postId", employee.PostId > 0 ? employee.PostId : DBNull.Value);
+        command.Parameters.AddWithValue("departmentId", employee.DepartmentId > 0 ? employee.DepartmentId : DBNull.Value);
         command.Parameters.AddWithValue("salary", employee.Salary);
         command.Parameters.AddWithValue("etcInformation", (object?)employee.EtcInformation ?? DBNull.Value);
         command.Parameters.AddWithValue("photo", (object?)employee.Photo ?? DBNull.Value);
@@ -218,8 +232,8 @@ public class EmployeeRepository : IEmployeeRepository
     private static Employee ReadListItem(NpgsqlDataReader reader)
     {
         var birthPlaceId = reader.GetInt32(5);
-        var postId = reader.GetInt32(7);
-        var departmentId = reader.GetInt32(9);
+        var postId = reader.IsDBNull(7) ? 0 : reader.GetInt32(7);
+        var departmentId = reader.IsDBNull(9) ? 0 : reader.GetInt32(9);
 
         return new Employee
         {
@@ -231,9 +245,9 @@ public class EmployeeRepository : IEmployeeRepository
             BirthPlaceId = birthPlaceId,
             BirthPlace = new City(birthPlaceId, reader.GetString(6), string.Empty),
             PostId = postId,
-            Post = new Post(postId, reader.GetString(8), string.Empty),
+            Post = postId == 0 ? null : new Post(postId, ReadText(reader, 8), string.Empty),
             DepartmentId = departmentId,
-            Department = new Department(departmentId, reader.GetString(10)),
+            Department = departmentId == 0 ? null : new Department(departmentId, ReadText(reader, 10)),
             Salary = reader.GetDecimal(11),
             IsDismissed = reader.GetBoolean(12)
         };
@@ -242,8 +256,8 @@ public class EmployeeRepository : IEmployeeRepository
     private static Employee ReadDetails(NpgsqlDataReader reader)
     {
         var birthPlaceId = reader.GetInt32(5);
-        var postId = reader.GetInt32(10);
-        var departmentId = reader.GetInt32(13);
+        var postId = reader.IsDBNull(10) ? 0 : reader.GetInt32(10);
+        var departmentId = reader.IsDBNull(13) ? 0 : reader.GetInt32(13);
 
         return new Employee
         {
@@ -254,20 +268,27 @@ public class EmployeeRepository : IEmployeeRepository
             BirthDate = reader.GetDateTime(4),
             BirthPlaceId = birthPlaceId,
             BirthPlace = new City(birthPlaceId, reader.GetString(6), string.Empty),
-            Phone = reader.GetString(7),
-            Email = reader.GetString(8),
-            CurrentAddress = reader.GetString(9),
+            Phone = ReadText(reader, 7),
+            Email = ReadText(reader, 8),
+            CurrentAddress = ReadText(reader, 9),
             PostId = postId,
-            Post = new Post(
-                postId,
-                reader.GetString(11),
-                reader.IsDBNull(12) ? string.Empty : reader.GetString(12)),
+            Post = postId == 0 ? null : new Post(postId, ReadText(reader, 11), ReadText(reader, 12)),
             DepartmentId = departmentId,
-            Department = new Department(departmentId, reader.GetString(14)),
+            Department = departmentId == 0 ? null : new Department(departmentId, ReadText(reader, 14)),
             Salary = reader.GetDecimal(15),
             EtcInformation = reader.IsDBNull(16) ? null : reader.GetString(16),
             Photo = reader.IsDBNull(17) ? null : (byte[])reader[17],
             IsDismissed = reader.GetBoolean(18)
         };
+    }
+
+    private static object DbValue(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? DBNull.Value : value.Trim();
+    }
+
+    private static string ReadText(NpgsqlDataReader reader, int ordinal)
+    {
+        return reader.IsDBNull(ordinal) ? string.Empty : reader.GetString(ordinal);
     }
 }

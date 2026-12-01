@@ -6,44 +6,35 @@ namespace EmployeeAccounting.Application.Services;
 public class EmployeeValidator
 {
     private const int MaxPhotoSizeBytes = 10 * 1024 * 1024;
+    private static readonly DateTime MinBirthDate = new(1900, 1, 1);
 
     public List<string> Validate(Employee employee)
     {
         var errors = new List<string>();
 
-        if (string.IsNullOrWhiteSpace(employee.Name))
-        {
-            errors.Add("Name is required");
-        }
-
         if (string.IsNullOrWhiteSpace(employee.Surname))
         {
-            errors.Add("Surname is required");
+            errors.Add("Укажите фамилию.");
+        }
+
+        if (string.IsNullOrWhiteSpace(employee.Name))
+        {
+            errors.Add("Укажите имя.");
         }
 
         if (string.IsNullOrWhiteSpace(employee.MiddleName))
         {
-            errors.Add("MiddleName is required");
+            errors.Add("Укажите отчество.");
         }
 
-        if (employee.BirthPlaceId == 0)
+        if (employee.BirthDate.Date < MinBirthDate || employee.BirthDate.Date > DateTime.Today)
         {
-            errors.Add("BirthPlaceId is required");
+            errors.Add("Укажите корректную дату рождения.");
         }
 
-        if (string.IsNullOrWhiteSpace(employee.Phone))
+        if (employee.BirthPlaceId <= 0)
         {
-            errors.Add("Phone is required");
-        }
-
-        if (string.IsNullOrWhiteSpace(employee.Email))
-        {
-            errors.Add("Email is required");
-        }
-
-        if (string.IsNullOrWhiteSpace(employee.CurrentAddress))
-        {
-            errors.Add("Current address is required");
+            errors.Add("Укажите место рождения.");
         }
 
         if (!string.IsNullOrWhiteSpace(employee.Phone) &&
@@ -55,7 +46,7 @@ public class EmployeeValidator
         if (!string.IsNullOrWhiteSpace(employee.Email) &&
             !Regex.IsMatch(employee.Email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
         {
-            errors.Add("Некорректный формат Email.");
+            errors.Add("Некорректный формат email.");
         }
 
         if (employee.Photo != null && employee.Photo.Length > MaxPhotoSizeBytes)

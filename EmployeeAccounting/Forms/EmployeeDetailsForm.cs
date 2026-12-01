@@ -21,11 +21,25 @@ public partial class EmployeeDetailsForm : Form
         _dictionaries = dictionaries;
         _employeeId = employeeId;
         InitializeComponent();
+        SetupButtons();
         LoadDictionaries();
         if (_employeeId != null)
         {
             LoadEmployee(_employeeId.Value);
         }
+        else
+        {
+            btnReload.Enabled = false;
+        }
+    }
+
+    private void SetupButtons()
+    {
+        var tips = new ToolTip();
+        ActionButton.Setup(btnSave, "✓", "Сохранить", "Проверить данные и записать карточку в базу.", tips);
+        ActionButton.Setup(btnCancel, "×", "Отмена", "Закрыть карточку без сохранения.", tips);
+        ActionButton.Setup(btnPhoto, "▣", "Фото", "Загрузить фотографию работника. Размер файла не больше 10 МБ.", tips);
+        ActionButton.Setup(btnReload, "↻", "Обновить", "Заново заполнить поля значениями из базы данных.", tips);
     }
 
     private void LoadDictionaries()
@@ -34,13 +48,17 @@ public partial class EmployeeDetailsForm : Form
         cmbBirthPlace.ValueMember = nameof(City.Id);
         cmbBirthPlace.DataSource = _dictionaries.GetCities();
 
+        var posts = _dictionaries.GetPosts();
+        posts.Insert(0, new Post(0, "Не выбрано", string.Empty));
         cmbPost.DisplayMember = nameof(Post.Name);
         cmbPost.ValueMember = nameof(Post.Id);
-        cmbPost.DataSource = _dictionaries.GetPosts();
+        cmbPost.DataSource = posts;
 
+        var departments = _dictionaries.GetDepartments();
+        departments.Insert(0, new Department(0, "Не выбрано"));
         cmbDepartment.DisplayMember = nameof(Department.Name);
         cmbDepartment.ValueMember = nameof(Department.Id);
-        cmbDepartment.DataSource = _dictionaries.GetDepartments();
+        cmbDepartment.DataSource = departments;
     }
 
     private void LoadEmployee(int id)
@@ -143,6 +161,16 @@ public partial class EmployeeDetailsForm : Form
             MessageBox.Show("Не удалось сохранить сотрудника.\n\n" + ex.Message,
                 "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+    }
+
+    private void BtnReload_Click(object? sender, EventArgs e)
+    {
+        if (_employeeId == null)
+        {
+            return;
+        }
+
+        LoadEmployee(_employeeId.Value);
     }
 
     private void BtnCancel_Click(object? sender, EventArgs e)

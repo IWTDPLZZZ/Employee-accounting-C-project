@@ -1,4 +1,5 @@
 using EmployeeAccounting.Application.Interfaces;
+using EmployeeAccounting.Application.Models;
 using EmployeeAccounting.Domain.Entities;
 
 namespace EmployeeAccounting.Application.Services;
@@ -14,9 +15,9 @@ public class EmployeeService
         _validator = validator;
     }
 
-    public List<Employee> GetFiltered(Employee filter)
+    public List<Employee> GetFiltered(EmployeeSearchCriteria criteria)
     {
-        return _employees.GetFiltered(filter);
+        return _employees.GetFiltered(criteria);
     }
 
     public Employee? GetById(int id)
@@ -46,6 +47,11 @@ public class EmployeeService
 
         _employees.Update(employee);
         return Array.Empty<string>();
+    }
+
+    public void Delete(int id)
+    {
+        _employees.Delete(id);
     }
 
     public void Dismiss(int id)

@@ -4,10 +4,10 @@ public class Employee
 {
     public int Id { get; set; }
 
-    public string Name { get; set; } = string.Empty;        // Имя
-    public string Surname { get; set; } = string.Empty;     // Фамилия
-    public string MiddleName { get; set; } = string.Empty;  // Отчество
-    public DateTime BirthDate { get; set; }                 // Дата рождения
+    public string Name { get; set; } = string.Empty;
+    public string Surname { get; set; } = string.Empty;
+    public string MiddleName { get; set; } = string.Empty;
+    public DateTime BirthDate { get; set; }                 
 
     public int BirthPlaceId { get; set; }
     public City? BirthPlace { get; set; }

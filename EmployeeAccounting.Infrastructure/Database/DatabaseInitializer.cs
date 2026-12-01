@@ -73,16 +73,22 @@ public class DatabaseInitializer : IDatabaseInitializer
                 middle_name TEXT NOT NULL,
                 birth_date DATE NOT NULL,
                 birth_place_id INTEGER NOT NULL REFERENCES cities(id),
-                phone TEXT NOT NULL,
-                email TEXT NOT NULL,
-                current_address TEXT NOT NULL,
-                post_id INTEGER NOT NULL REFERENCES posts(id),
-                department_id INTEGER NOT NULL REFERENCES departments(id),
-                salary NUMERIC NOT NULL,
+                phone TEXT,
+                email TEXT,
+                current_address TEXT,
+                post_id INTEGER REFERENCES posts(id),
+                department_id INTEGER REFERENCES departments(id),
+                salary NUMERIC NOT NULL DEFAULT 0,
                 etc_information TEXT,
                 photo BYTEA,
                 is_dismissed BOOLEAN NOT NULL DEFAULT FALSE
             );
+
+            ALTER TABLE employees ALTER COLUMN phone DROP NOT NULL;
+            ALTER TABLE employees ALTER COLUMN email DROP NOT NULL;
+            ALTER TABLE employees ALTER COLUMN current_address DROP NOT NULL;
+            ALTER TABLE employees ALTER COLUMN post_id DROP NOT NULL;
+            ALTER TABLE employees ALTER COLUMN department_id DROP NOT NULL;
             """,
             connection);
         cmd.ExecuteNonQuery();
