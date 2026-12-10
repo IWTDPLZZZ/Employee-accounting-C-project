@@ -1,4 +1,4 @@
-﻿#nullable enable
+#nullable enable
 
 namespace EmployeeAccounting.Forms;
 
@@ -20,7 +20,6 @@ partial class MainForm
     private Button btnFilter = null!;
     private Button btnDelete = null!;
     private GroupBox grpSearch = null!;
-    private GroupBox grpActions = null!;
     private DataGridView dgvEmployees = null!;
     private Button btnAdd = null!;
     private Button btnOpen = null!;
@@ -29,9 +28,10 @@ partial class MainForm
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing && components != null)
+        if (disposing)
         {
-            components.Dispose();
+            components?.Dispose();
+            _tips.Dispose();
         }
 
         base.Dispose(disposing);
@@ -54,7 +54,6 @@ partial class MainForm
         btnFilter = new Button();
         btnDelete = new Button();
         grpSearch = new GroupBox();
-        grpActions = new GroupBox();
         dgvEmployees = new DataGridView();
         btnAdd = new Button();
         btnOpen = new Button();
@@ -62,7 +61,6 @@ partial class MainForm
         btnRefresh = new Button();
         ((System.ComponentModel.ISupportInitialize)dgvEmployees).BeginInit();
         grpSearch.SuspendLayout();
-        grpActions.SuspendLayout();
         SuspendLayout();
 
         lblTitle.AutoSize = true;
@@ -135,6 +133,7 @@ partial class MainForm
         chkShowDismissed.Name = "chkShowDismissed";
         chkShowDismissed.Text = "Показать уволенных";
 
+        btnFilter.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnFilter.Location = new Point(900, 52);
         btnFilter.Name = "btnFilter";
         btnFilter.Size = new Size(100, 28);
@@ -221,7 +220,6 @@ partial class MainForm
         Load += MainForm_Load;
         grpSearch.ResumeLayout(false);
         grpSearch.PerformLayout();
-        grpActions.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvEmployees).EndInit();
         ResumeLayout(false);
         PerformLayout();

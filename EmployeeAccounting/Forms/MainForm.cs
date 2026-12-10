@@ -59,17 +59,25 @@ public partial class MainForm : Form
 
     private void LoadDictionaries()
     {
-        var departments = _dictionaries.GetDepartments();
-        departments.Insert(0, new Department(0, "Все отделы"));
-        cmbDepartment.DisplayMember = nameof(Department.Name);
-        cmbDepartment.ValueMember = nameof(Department.Id);
-        cmbDepartment.DataSource = departments;
+        try
+        {
+            var departments = _dictionaries.GetDepartments();
+            departments.Insert(0, new Department(0, "Все отделы"));
+            cmbDepartment.DisplayMember = nameof(Department.Name);
+            cmbDepartment.ValueMember = nameof(Department.Id);
+            cmbDepartment.DataSource = departments;
 
-        var posts = _dictionaries.GetPosts();
-        posts.Insert(0, new Post(0, "Все должности", string.Empty));
-        cmbPost.DisplayMember = nameof(Post.Name);
-        cmbPost.ValueMember = nameof(Post.Id);
-        cmbPost.DataSource = posts;
+            var posts = _dictionaries.GetPosts();
+            posts.Insert(0, new Post(0, "Все должности", string.Empty));
+            cmbPost.DisplayMember = nameof(Post.Name);
+            cmbPost.ValueMember = nameof(Post.Id);
+            cmbPost.DataSource = posts;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Не удалось загрузить справочники.\n\n" + ex.Message,
+                "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private void ReloadEmployees()
@@ -98,7 +106,7 @@ public partial class MainForm : Form
             foreach (var employee in list)
             {
                 var rowIndex = dgvEmployees.Rows.Add(
-                    employee.Id,
+                    employee.Id ?? 0,
                     $"{employee.Surname} {employee.Name} {employee.MiddleName}",
                     employee.BirthDate.ToString("dd.MM.yyyy"),
                     employee.BirthPlace?.Name ?? string.Empty,
@@ -131,10 +139,18 @@ public partial class MainForm : Form
 
     private void OpenCard(int? employeeId)
     {
-        using var form = new EmployeeDetailsForm(_employees, _dictionaries, employeeId);
-        if (form.ShowDialog(this) == DialogResult.OK)
+        try
         {
-            ReloadEmployees();
+            using var form = new EmployeeDetailsForm(_employees, _dictionaries, employeeId);
+            if (form.ShowDialog(this) == DialogResult.OK)
+            {
+                ReloadEmployees();
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Не удалось открыть карточку сотрудника.\n\n" + ex.Message,
+                "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 

@@ -38,3 +38,8 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 appsettings.json
+appsettings.*.json
+!appsettings.example.json
+.env
+*.pfx
+*.key

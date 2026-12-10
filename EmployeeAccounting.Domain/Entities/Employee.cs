@@ -2,7 +2,7 @@ namespace EmployeeAccounting.Domain.Entities;
 
 public class Employee
 {
-    public int Id { get; set; }
+    public int? Id { get; set; }
 
     public string Name { get; set; } = string.Empty;
     public string Surname { get; set; } = string.Empty;
@@ -16,10 +16,10 @@ public class Employee
     public string Email { get; set; } = string.Empty;
     public string CurrentAddress { get; set; } = string.Empty;
 
-    public int PostId { get; set; }
+    public int? PostId { get; set; }
     public Post? Post { get; set; }
 
-    public int DepartmentId { get; set; }
+    public int? DepartmentId { get; set; }
     public Department? Department { get; set; }
 
     public decimal Salary { get; set; }
@@ -39,8 +39,8 @@ public class Employee
         string phone,
         string email,
         string currentAddress,
-        int postId,
-        int departmentId,
+        int? postId,
+        int? departmentId,
         decimal salary,
         string? etcInformation = null,
         byte[]? photo = null,

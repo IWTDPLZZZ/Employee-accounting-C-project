@@ -59,13 +59,13 @@ public class EmployeeRepository : IEmployeeRepository
         if (criteria.BirthDateFrom != null)
         {
             command.CommandText += " AND e.birth_date >= @birthFrom";
-            command.Parameters.AddWithValue("birthFrom", criteria.BirthDateFrom.Value.Date);
+            command.Parameters.Add("birthFrom", NpgsqlTypes.NpgsqlDbType.Date).Value = criteria.BirthDateFrom.Value.Date;
         }
 
         if (criteria.BirthDateTo != null)
         {
             command.CommandText += " AND e.birth_date <= @birthTo";
-            command.Parameters.AddWithValue("birthTo", criteria.BirthDateTo.Value.Date);
+            command.Parameters.Add("birthTo", NpgsqlTypes.NpgsqlDbType.Date).Value = criteria.BirthDateTo.Value.Date;
         }
 
         if (criteria.DepartmentId is > 0)
@@ -187,7 +187,7 @@ public class EmployeeRepository : IEmployeeRepository
             """,
             connection);
         AddEmployeeParameters(command, employee);
-        command.Parameters.AddWithValue("id", employee.Id);
+        command.Parameters.AddWithValue("id", employee.Id ?? 0);
         command.ExecuteNonQuery();
     }
 
@@ -216,13 +216,13 @@ public class EmployeeRepository : IEmployeeRepository
         command.Parameters.AddWithValue("name", employee.Name);
         command.Parameters.AddWithValue("surname", employee.Surname);
         command.Parameters.AddWithValue("middleName", employee.MiddleName);
-        command.Parameters.AddWithValue("birthDate", employee.BirthDate);
+        command.Parameters.Add("birthDate", NpgsqlTypes.NpgsqlDbType.Date).Value = employee.BirthDate.Date;
         command.Parameters.AddWithValue("birthPlaceId", employee.BirthPlaceId);
         command.Parameters.AddWithValue("phone", DbValue(employee.Phone));
         command.Parameters.AddWithValue("email", DbValue(employee.Email));
         command.Parameters.AddWithValue("currentAddress", DbValue(employee.CurrentAddress));
-        command.Parameters.AddWithValue("postId", employee.PostId > 0 ? employee.PostId : DBNull.Value);
-        command.Parameters.AddWithValue("departmentId", employee.DepartmentId > 0 ? employee.DepartmentId : DBNull.Value);
+        command.Parameters.AddWithValue("postId", employee.PostId is > 0 ? employee.PostId.Value : DBNull.Value);
+        command.Parameters.AddWithValue("departmentId", employee.DepartmentId is > 0 ? employee.DepartmentId.Value : DBNull.Value);
         command.Parameters.AddWithValue("salary", employee.Salary);
         command.Parameters.AddWithValue("etcInformation", (object?)employee.EtcInformation ?? DBNull.Value);
         command.Parameters.AddWithValue("photo", (object?)employee.Photo ?? DBNull.Value);
@@ -232,8 +232,8 @@ public class EmployeeRepository : IEmployeeRepository
     private static Employee ReadListItem(NpgsqlDataReader reader)
     {
         var birthPlaceId = reader.GetInt32(5);
-        var postId = reader.IsDBNull(7) ? 0 : reader.GetInt32(7);
-        var departmentId = reader.IsDBNull(9) ? 0 : reader.GetInt32(9);
+        int? postId = reader.IsDBNull(7) ? null : reader.GetInt32(7);
+        int? departmentId = reader.IsDBNull(9) ? null : reader.GetInt32(9);
 
         return new Employee
         {
@@ -245,9 +245,9 @@ public class EmployeeRepository : IEmployeeRepository
             BirthPlaceId = birthPlaceId,
             BirthPlace = new City(birthPlaceId, reader.GetString(6), string.Empty),
             PostId = postId,
-            Post = postId == 0 ? null : new Post(postId, ReadText(reader, 8), string.Empty),
+            Post = postId is > 0 ? new Post(postId.Value, ReadText(reader, 8), string.Empty) : null,
             DepartmentId = departmentId,
-            Department = departmentId == 0 ? null : new Department(departmentId, ReadText(reader, 10)),
+            Department = departmentId is > 0 ? new Department(departmentId.Value, ReadText(reader, 10)) : null,
             Salary = reader.GetDecimal(11),
             IsDismissed = reader.GetBoolean(12)
         };
@@ -256,8 +256,8 @@ public class EmployeeRepository : IEmployeeRepository
     private static Employee ReadDetails(NpgsqlDataReader reader)
     {
         var birthPlaceId = reader.GetInt32(5);
-        var postId = reader.IsDBNull(10) ? 0 : reader.GetInt32(10);
-        var departmentId = reader.IsDBNull(13) ? 0 : reader.GetInt32(13);
+        int? postId = reader.IsDBNull(10) ? null : reader.GetInt32(10);
+        int? departmentId = reader.IsDBNull(13) ? null : reader.GetInt32(13);
 
         return new Employee
         {
@@ -272,9 +272,9 @@ public class EmployeeRepository : IEmployeeRepository
             Email = ReadText(reader, 8),
             CurrentAddress = ReadText(reader, 9),
             PostId = postId,
-            Post = postId == 0 ? null : new Post(postId, ReadText(reader, 11), ReadText(reader, 12)),
+            Post = postId is > 0 ? new Post(postId.Value, ReadText(reader, 11), ReadText(reader, 12)) : null,
             DepartmentId = departmentId,
-            Department = departmentId == 0 ? null : new Department(departmentId, ReadText(reader, 14)),
+            Department = departmentId is > 0 ? new Department(departmentId.Value, ReadText(reader, 14)) : null,
             Salary = reader.GetDecimal(15),
             EtcInformation = reader.IsDBNull(16) ? null : reader.GetString(16),
             Photo = reader.IsDBNull(17) ? null : (byte[])reader[17],

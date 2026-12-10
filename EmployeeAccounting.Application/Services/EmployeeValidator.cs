@@ -37,16 +37,25 @@ public class EmployeeValidator
             errors.Add("Укажите место рождения.");
         }
 
-        if (!string.IsNullOrWhiteSpace(employee.Phone) &&
-            !Regex.IsMatch(employee.Phone, @"^\+?[0-9\s\-\(\)]{7,20}$"))
+        if (!string.IsNullOrWhiteSpace(employee.Phone))
         {
-            errors.Add("Некорректный формат телефонного номера.");
+            var digitCount = employee.Phone.Count(char.IsDigit);
+            if (!Regex.IsMatch(employee.Phone, @"^\+?[0-9\s\-\(\)]{7,20}$") ||
+                digitCount < 7 || digitCount > 15)
+            {
+                errors.Add("Некорректный формат телефонного номера.");
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(employee.Email) &&
             !Regex.IsMatch(employee.Email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
         {
             errors.Add("Некорректный формат email.");
+        }
+
+        if (employee.Salary < 0)
+        {
+            errors.Add("Оклад не может быть отрицательным.");
         }
 
         if (employee.Photo != null && employee.Photo.Length > MaxPhotoSizeBytes)

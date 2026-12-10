@@ -6,9 +6,11 @@ namespace EmployeeAccounting.Forms;
 
 public partial class EmployeeDetailsForm : Form
 {
+    private const long MaxPhotoSizeBytes = 10 * 1024 * 1024;
     private readonly EmployeeService _employees;
     private readonly IDictionaryRepository _dictionaries;
     private readonly int? _employeeId;
+    private readonly ToolTip _tips = new();
     private byte[]? _photo;
     private bool _isDismissed;
 
@@ -29,24 +31,26 @@ public partial class EmployeeDetailsForm : Form
         }
         else
         {
+            dtpBirthDate.Checked = false;
             btnReload.Enabled = false;
         }
     }
 
     private void SetupButtons()
     {
-        var tips = new ToolTip();
-        ActionButton.Setup(btnSave, "✓", "Сохранить", "Проверить данные и записать карточку в базу.", tips);
-        ActionButton.Setup(btnCancel, "×", "Отмена", "Закрыть карточку без сохранения.", tips);
-        ActionButton.Setup(btnPhoto, "▣", "Фото", "Загрузить фотографию работника. Размер файла не больше 10 МБ.", tips);
-        ActionButton.Setup(btnReload, "↻", "Обновить", "Заново заполнить поля значениями из базы данных.", tips);
+        ActionButton.Setup(btnSave, "✓", "Сохранить", "Проверить данные и записать карточку в базу.", _tips);
+        ActionButton.Setup(btnCancel, "×", "Отмена", "Закрыть карточку без сохранения.", _tips);
+        ActionButton.Setup(btnPhoto, "▣", "Фото", "Загрузить фотографию работника. Размер файла не больше 10 МБ.", _tips);
+        ActionButton.Setup(btnReload, "↻", "Обновить", "Заново заполнить поля значениями из базы данных.", _tips);
     }
 
     private void LoadDictionaries()
     {
+        var cities = _dictionaries.GetCities();
+        cities.Insert(0, new City(0, "Не выбрано", string.Empty));
         cmbBirthPlace.DisplayMember = nameof(City.Name);
         cmbBirthPlace.ValueMember = nameof(City.Id);
-        cmbBirthPlace.DataSource = _dictionaries.GetCities();
+        cmbBirthPlace.DataSource = cities;
 
         var posts = _dictionaries.GetPosts();
         posts.Insert(0, new Post(0, "Не выбрано", string.Empty));
@@ -76,10 +80,11 @@ public partial class EmployeeDetailsForm : Form
         txtSurname.Text = employee.Surname;
         txtName.Text = employee.Name;
         txtMiddleName.Text = employee.MiddleName;
+        dtpBirthDate.Checked = employee.BirthDate != default;
         dtpBirthDate.Value = employee.BirthDate == default ? DateTime.Today : employee.BirthDate;
         cmbBirthPlace.SelectedValue = employee.BirthPlaceId;
-        cmbPost.SelectedValue = employee.PostId;
-        cmbDepartment.SelectedValue = employee.DepartmentId;
+        cmbPost.SelectedValue = employee.PostId ?? 0;
+        cmbDepartment.SelectedValue = employee.DepartmentId ?? 0;
         txtPhone.Text = employee.Phone;
         txtEmail.Text = employee.Email;
         txtAddress.Text = employee.CurrentAddress;
@@ -101,7 +106,8 @@ public partial class EmployeeDetailsForm : Form
         }
 
         using var stream = new MemoryStream(_photo);
-        picPhoto.Image = new Bitmap(stream);
+        using var temp = Image.FromStream(stream);
+        picPhoto.Image = new Bitmap(temp);
     }
 
     private void BtnPhoto_Click(object? sender, EventArgs e)
@@ -115,8 +121,26 @@ public partial class EmployeeDetailsForm : Form
             return;
         }
 
-        _photo = File.ReadAllBytes(dialog.FileName);
-        ShowPhoto();
+        var previousPhoto = _photo;
+        try
+        {
+            var fileInfo = new FileInfo(dialog.FileName);
+            if (fileInfo.Length > MaxPhotoSizeBytes)
+            {
+                MessageBox.Show("Размер фотографии не должен превышать 10 МБ.", "Фотография",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            _photo = File.ReadAllBytes(dialog.FileName);
+            ShowPhoto();
+        }
+        catch (Exception ex)
+        {
+            _photo = previousPhoto;
+            MessageBox.Show("Не удалось загрузить изображение.\n\n" + ex.Message,
+                "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private void BtnSave_Click(object? sender, EventArgs e)
@@ -127,10 +151,10 @@ public partial class EmployeeDetailsForm : Form
             Surname = txtSurname.Text.Trim(),
             Name = txtName.Text.Trim(),
             MiddleName = txtMiddleName.Text.Trim(),
-            BirthDate = dtpBirthDate.Value.Date,
+            BirthDate = dtpBirthDate.Checked ? dtpBirthDate.Value.Date : default,
             BirthPlaceId = cmbBirthPlace.SelectedValue is int birthPlaceId ? birthPlaceId : 0,
-            PostId = cmbPost.SelectedValue is int postId ? postId : 0,
-            DepartmentId = cmbDepartment.SelectedValue is int departmentId ? departmentId : 0,
+            PostId = cmbPost.SelectedValue is int postId && postId > 0 ? postId : null,
+            DepartmentId = cmbDepartment.SelectedValue is int departmentId && departmentId > 0 ? departmentId : null,
             Phone = txtPhone.Text.Trim(),
             Email = txtEmail.Text.Trim(),
             CurrentAddress = txtAddress.Text.Trim(),
@@ -170,7 +194,15 @@ public partial class EmployeeDetailsForm : Form
             return;
         }
 
-        LoadEmployee(_employeeId.Value);
+        try
+        {
+            LoadEmployee(_employeeId.Value);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Не удалось обновить данные сотрудника.\n\n" + ex.Message,
+                "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private void BtnCancel_Click(object? sender, EventArgs e)

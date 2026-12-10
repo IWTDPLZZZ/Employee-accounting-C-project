@@ -83,12 +83,6 @@ public class DatabaseInitializer : IDatabaseInitializer
                 photo BYTEA,
                 is_dismissed BOOLEAN NOT NULL DEFAULT FALSE
             );
-
-            ALTER TABLE employees ALTER COLUMN phone DROP NOT NULL;
-            ALTER TABLE employees ALTER COLUMN email DROP NOT NULL;
-            ALTER TABLE employees ALTER COLUMN current_address DROP NOT NULL;
-            ALTER TABLE employees ALTER COLUMN post_id DROP NOT NULL;
-            ALTER TABLE employees ALTER COLUMN department_id DROP NOT NULL;
             """,
             connection);
         cmd.ExecuteNonQuery();
@@ -148,10 +142,7 @@ public class DatabaseInitializer : IDatabaseInitializer
             return;
         }
 
-        var cities = File.ReadAllText(ResolveCsvPath("city.csv"), Encoding.UTF8)
-            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-        foreach (var name in cities)
+        foreach (var name in ReadNonEmptyLines("city.csv"))
         {
             using var cmd = new NpgsqlCommand("INSERT INTO cities (name) VALUES (@name)", connection);
             cmd.Parameters.AddWithValue("name", name);
