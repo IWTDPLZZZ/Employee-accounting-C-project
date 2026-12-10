@@ -26,7 +26,7 @@ static class Program
                 ?? throw new InvalidOperationException("В appsettings.json нет строки DefaultConnection.");
 
             IDatabaseInitializer initializer = new DatabaseInitializer(serverConnection, defaultConnection);
-            initializer.Initialize();
+            Task.Run(() => initializer.InitializeAsync()).GetAwaiter().GetResult();
 
             IEmployeeRepository employeeRepository = new EmployeeRepository(defaultConnection);
             IDictionaryRepository dictionaryRepository = new DictionaryRepository(defaultConnection);

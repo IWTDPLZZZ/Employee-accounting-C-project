@@ -13,15 +13,15 @@ public class DictionaryRepository : IDictionaryRepository
         _connectionString = connectionString;
     }
 
-    public List<Department> GetDepartments()
+    public async Task<List<Department>> GetDepartmentsAsync(CancellationToken cancellationToken = default)
     {
         var departments = new List<Department>();
-        using var connection = new NpgsqlConnection(_connectionString);
-        connection.Open();
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
 
-        using var command = new NpgsqlCommand("SELECT id, name FROM departments ORDER BY id", connection);
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
+        await using var command = new NpgsqlCommand("SELECT id, name FROM departments ORDER BY id", connection);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             int id = reader.GetInt32(0);
             string name = reader.GetString(1);
@@ -29,15 +29,16 @@ public class DictionaryRepository : IDictionaryRepository
         }
         return departments;
     }
-    public List<Post> GetPosts()
+
+    public async Task<List<Post>> GetPostsAsync(CancellationToken cancellationToken = default)
     {
         var posts = new List<Post>();
-        using var connection = new NpgsqlConnection(_connectionString);
-        connection.Open();
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
 
-        using var command = new NpgsqlCommand("SELECT id, name, description FROM posts ORDER BY id", connection);
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
+        await using var command = new NpgsqlCommand("SELECT id, name, description FROM posts ORDER BY id", connection);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             int id = reader.GetInt32(0);
             string name = reader.GetString(1);
@@ -46,15 +47,16 @@ public class DictionaryRepository : IDictionaryRepository
         }
         return posts;
     }
-    public List<City> GetCities()
+
+    public async Task<List<City>> GetCitiesAsync(CancellationToken cancellationToken = default)
     {
         var cities = new List<City>();
-        using var connection = new NpgsqlConnection(_connectionString);
-        connection.Open();
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
 
-        using var command = new NpgsqlCommand("SELECT id, name FROM cities ORDER BY id", connection);
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
+        await using var command = new NpgsqlCommand("SELECT id, name FROM cities ORDER BY id", connection);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             int id = reader.GetInt32(0);
             string name = reader.GetString(1);

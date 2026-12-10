@@ -1,5 +1,6 @@
 namespace EmployeeAccounting.Application.Interfaces;
+
 public interface IDatabaseInitializer
 {
-    void Initialize();
+    Task InitializeAsync(CancellationToken cancellationToken = default);
 }

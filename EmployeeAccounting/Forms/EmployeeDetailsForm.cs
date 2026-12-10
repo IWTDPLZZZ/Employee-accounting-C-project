@@ -24,15 +24,35 @@ public partial class EmployeeDetailsForm : Form
         _employeeId = employeeId;
         InitializeComponent();
         SetupButtons();
-        LoadDictionaries();
-        if (_employeeId != null)
+        Load += EmployeeDetailsForm_Load;
+    }
+
+    private async void EmployeeDetailsForm_Load(object? sender, EventArgs e)
+    {
+        try
         {
-            LoadEmployee(_employeeId.Value);
+            UseWaitCursor = true;
+            await LoadDictionariesAsync();
+            if (_employeeId != null)
+            {
+                await LoadEmployeeAsync(_employeeId.Value);
+            }
+            else
+            {
+                dtpBirthDate.Checked = false;
+                btnReload.Enabled = false;
+            }
         }
-        else
+        catch (Exception ex)
         {
-            dtpBirthDate.Checked = false;
-            btnReload.Enabled = false;
+            MessageBox.Show("Не удалось загрузить данные карточки.\n\n" + ex.Message,
+                "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            DialogResult = DialogResult.Cancel;
+            Close();
+        }
+        finally
+        {
+            UseWaitCursor = false;
         }
     }
 
@@ -44,30 +64,30 @@ public partial class EmployeeDetailsForm : Form
         ActionButton.Setup(btnReload, "↻", "Обновить", "Заново заполнить поля значениями из базы данных.", _tips);
     }
 
-    private void LoadDictionaries()
+    private async Task LoadDictionariesAsync()
     {
-        var cities = _dictionaries.GetCities();
+        var cities = await _dictionaries.GetCitiesAsync();
         cities.Insert(0, new City(0, "Не выбрано", string.Empty));
         cmbBirthPlace.DisplayMember = nameof(City.Name);
         cmbBirthPlace.ValueMember = nameof(City.Id);
         cmbBirthPlace.DataSource = cities;
 
-        var posts = _dictionaries.GetPosts();
+        var posts = await _dictionaries.GetPostsAsync();
         posts.Insert(0, new Post(0, "Не выбрано", string.Empty));
         cmbPost.DisplayMember = nameof(Post.Name);
         cmbPost.ValueMember = nameof(Post.Id);
         cmbPost.DataSource = posts;
 
-        var departments = _dictionaries.GetDepartments();
+        var departments = await _dictionaries.GetDepartmentsAsync();
         departments.Insert(0, new Department(0, "Не выбрано"));
         cmbDepartment.DisplayMember = nameof(Department.Name);
         cmbDepartment.ValueMember = nameof(Department.Id);
         cmbDepartment.DataSource = departments;
     }
 
-    private void LoadEmployee(int id)
+    private async Task LoadEmployeeAsync(int id)
     {
-        var employee = _employees.GetById(id);
+        var employee = await _employees.GetByIdAsync(id);
         if (employee == null)
         {
             MessageBox.Show("Сотрудник не найден.", "Карточка сотрудника",
@@ -143,7 +163,7 @@ public partial class EmployeeDetailsForm : Form
         }
     }
 
-    private void BtnSave_Click(object? sender, EventArgs e)
+    private async void BtnSave_Click(object? sender, EventArgs e)
     {
         var employee = new Employee
         {
@@ -166,9 +186,12 @@ public partial class EmployeeDetailsForm : Form
 
         try
         {
+            btnSave.Enabled = false;
+            UseWaitCursor = true;
+
             var errors = employee.Id == 0
-                ? _employees.Create(employee)
-                : _employees.Update(employee);
+                ? await _employees.CreateAsync(employee)
+                : await _employees.UpdateAsync(employee);
 
             if (errors.Count > 0)
             {
@@ -185,9 +208,14 @@ public partial class EmployeeDetailsForm : Form
             MessageBox.Show("Не удалось сохранить сотрудника.\n\n" + ex.Message,
                 "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+        finally
+        {
+            UseWaitCursor = false;
+            btnSave.Enabled = true;
+        }
     }
 
-    private void BtnReload_Click(object? sender, EventArgs e)
+    private async void BtnReload_Click(object? sender, EventArgs e)
     {
         if (_employeeId == null)
         {
@@ -196,12 +224,19 @@ public partial class EmployeeDetailsForm : Form
 
         try
         {
-            LoadEmployee(_employeeId.Value);
+            btnReload.Enabled = false;
+            UseWaitCursor = true;
+            await LoadEmployeeAsync(_employeeId.Value);
         }
         catch (Exception ex)
         {
             MessageBox.Show("Не удалось обновить данные сотрудника.\n\n" + ex.Message,
                 "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            UseWaitCursor = false;
+            btnReload.Enabled = true;
         }
     }
 

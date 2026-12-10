@@ -5,11 +5,10 @@ namespace EmployeeAccounting.Application.Interfaces;
 
 public interface IEmployeeRepository
 {
-    List<Employee> GetFiltered(EmployeeSearchCriteria criteria);
-    
-    Employee? GetById(int id);
-    int Create(Employee employee);
-    void Update(Employee employee);
-    void Delete(int id);
-    void Dismiss(int id);
+    Task<List<Employee>> GetFilteredAsync(EmployeeSearchCriteria criteria, CancellationToken cancellationToken = default);
+    Task<Employee?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<int> CreateAsync(Employee employee, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Employee employee, CancellationToken cancellationToken = default);
+    Task DeleteAsync(int id, CancellationToken cancellationToken = default);
+    Task DismissAsync(int id, CancellationToken cancellationToken = default);
 }

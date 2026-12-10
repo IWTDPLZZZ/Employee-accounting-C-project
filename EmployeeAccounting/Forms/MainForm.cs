@@ -18,12 +18,12 @@ public partial class MainForm : Form
         InitializeComponent();
     }
 
-    private void MainForm_Load(object? sender, EventArgs e)
+    private async void MainForm_Load(object? sender, EventArgs e)
     {
         SetupGrid();
         SetupButtons();
-        LoadDictionaries();
-        ReloadEmployees();
+        await LoadDictionariesAsync();
+        await ReloadEmployeesAsync();
     }
 
     private void SetupButtons()
@@ -57,17 +57,17 @@ public partial class MainForm : Form
         dgvEmployees.Columns.Add(new DataGridViewTextBoxColumn { Name = "colStatus", HeaderText = "Статус" });
     }
 
-    private void LoadDictionaries()
+    private async Task LoadDictionariesAsync()
     {
         try
         {
-            var departments = _dictionaries.GetDepartments();
+            var departments = await _dictionaries.GetDepartmentsAsync();
             departments.Insert(0, new Department(0, "Все отделы"));
             cmbDepartment.DisplayMember = nameof(Department.Name);
             cmbDepartment.ValueMember = nameof(Department.Id);
             cmbDepartment.DataSource = departments;
 
-            var posts = _dictionaries.GetPosts();
+            var posts = await _dictionaries.GetPostsAsync();
             posts.Insert(0, new Post(0, "Все должности", string.Empty));
             cmbPost.DisplayMember = nameof(Post.Name);
             cmbPost.ValueMember = nameof(Post.Id);
@@ -80,7 +80,7 @@ public partial class MainForm : Form
         }
     }
 
-    private void ReloadEmployees()
+    private async Task ReloadEmployeesAsync()
     {
         try
         {
@@ -91,6 +91,7 @@ public partial class MainForm : Form
                 return;
             }
 
+            UseWaitCursor = true;
             var criteria = new EmployeeSearchCriteria
             {
                 FullName = txtSearch.Text.Trim(),
@@ -101,7 +102,7 @@ public partial class MainForm : Form
                 IncludeDismissed = chkShowDismissed.Checked
             };
 
-            var list = _employees.GetFiltered(criteria);
+            var list = await _employees.GetFilteredAsync(criteria);
             dgvEmployees.Rows.Clear();
             foreach (var employee in list)
             {
@@ -125,6 +126,10 @@ public partial class MainForm : Form
             MessageBox.Show("Не удалось загрузить список сотрудников.\n\n" + ex.Message,
                 "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+        finally
+        {
+            UseWaitCursor = false;
+        }
     }
 
     private int? SelectedEmployeeId()
@@ -137,14 +142,14 @@ public partial class MainForm : Form
         return Convert.ToInt32(dgvEmployees.CurrentRow.Cells["colId"].Value);
     }
 
-    private void OpenCard(int? employeeId)
+    private async Task OpenCardAsync(int? employeeId)
     {
         try
         {
             using var form = new EmployeeDetailsForm(_employees, _dictionaries, employeeId);
             if (form.ShowDialog(this) == DialogResult.OK)
             {
-                ReloadEmployees();
+                await ReloadEmployeesAsync();
             }
         }
         catch (Exception ex)
@@ -154,13 +159,13 @@ public partial class MainForm : Form
         }
     }
 
-    private void BtnFilter_Click(object? sender, EventArgs e) => ReloadEmployees();
+    private async void BtnFilter_Click(object? sender, EventArgs e) => await ReloadEmployeesAsync();
 
-    private void BtnRefresh_Click(object? sender, EventArgs e) => ReloadEmployees();
+    private async void BtnRefresh_Click(object? sender, EventArgs e) => await ReloadEmployeesAsync();
 
-    private void BtnAdd_Click(object? sender, EventArgs e) => OpenCard(null);
+    private async void BtnAdd_Click(object? sender, EventArgs e) => await OpenCardAsync(null);
 
-    private void BtnOpen_Click(object? sender, EventArgs e)
+    private async void BtnOpen_Click(object? sender, EventArgs e)
     {
         var id = SelectedEmployeeId();
         if (id == null)
@@ -170,18 +175,18 @@ public partial class MainForm : Form
             return;
         }
 
-        OpenCard(id);
+        await OpenCardAsync(id);
     }
 
-    private void DgvEmployees_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
+    private async void DgvEmployees_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
     {
         if (e.RowIndex >= 0)
         {
-            OpenCard(SelectedEmployeeId());
+            await OpenCardAsync(SelectedEmployeeId());
         }
     }
 
-    private void BtnDismiss_Click(object? sender, EventArgs e)
+    private async void BtnDismiss_Click(object? sender, EventArgs e)
     {
         var id = SelectedEmployeeId();
         if (id == null)
@@ -199,17 +204,22 @@ public partial class MainForm : Form
 
         try
         {
-            _employees.Dismiss(id.Value);
-            ReloadEmployees();
+            UseWaitCursor = true;
+            await _employees.DismissAsync(id.Value);
+            await ReloadEmployeesAsync();
         }
         catch (Exception ex)
         {
             MessageBox.Show("Не удалось уволить сотрудника.\n\n" + ex.Message,
                 "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+        finally
+        {
+            UseWaitCursor = false;
+        }
     }
 
-    private void BtnDelete_Click(object? sender, EventArgs e)
+    private async void BtnDelete_Click(object? sender, EventArgs e)
     {
         var id = SelectedEmployeeId();
         if (id == null)
@@ -227,13 +237,18 @@ public partial class MainForm : Form
 
         try
         {
-            _employees.Delete(id.Value);
-            ReloadEmployees();
+            UseWaitCursor = true;
+            await _employees.DeleteAsync(id.Value);
+            await ReloadEmployeesAsync();
         }
         catch (Exception ex)
         {
             MessageBox.Show("Не удалось удалить сотрудника.\n\n" + ex.Message,
                 "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            UseWaitCursor = false;
         }
     }
 }

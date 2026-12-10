@@ -14,11 +14,13 @@ public class EmployeeRepository : IEmployeeRepository
         _connectionString = connectionString;
     }
 
-    public List<Employee> GetFiltered(EmployeeSearchCriteria criteria)
+    public async Task<List<Employee>> GetFilteredAsync(
+        EmployeeSearchCriteria criteria,
+        CancellationToken cancellationToken = default)
     {
-        using var connection = new NpgsqlConnection(_connectionString);
-        connection.Open();
-        using var command = connection.CreateCommand();
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
 
         command.CommandText =
             """
@@ -88,8 +90,8 @@ public class EmployeeRepository : IEmployeeRepository
         command.CommandText += " ORDER BY e.surname, e.name, e.middle_name";
 
         var employees = new List<Employee>();
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             employees.Add(ReadListItem(reader));
         }
@@ -97,11 +99,11 @@ public class EmployeeRepository : IEmployeeRepository
         return employees;
     }
 
-    public Employee? GetById(int id)
+    public async Task<Employee?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        using var connection = new NpgsqlConnection(_connectionString);
-        connection.Open();
-        using var command = new NpgsqlCommand(
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
             """
             SELECT
                 e.id,
@@ -132,8 +134,8 @@ public class EmployeeRepository : IEmployeeRepository
             connection);
         command.Parameters.AddWithValue("id", id);
 
-        using var reader = command.ExecuteReader();
-        if (!reader.Read())
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
         {
             return null;
         }
@@ -141,11 +143,11 @@ public class EmployeeRepository : IEmployeeRepository
         return ReadDetails(reader);
     }
 
-    public int Create(Employee employee)
+    public async Task<int> CreateAsync(Employee employee, CancellationToken cancellationToken = default)
     {
-        using var connection = new NpgsqlConnection(_connectionString);
-        connection.Open();
-        using var command = new NpgsqlCommand(
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
             """
             INSERT INTO employees (
                 name, surname, middle_name, birth_date, birth_place_id,
@@ -159,14 +161,14 @@ public class EmployeeRepository : IEmployeeRepository
             """,
             connection);
         AddEmployeeParameters(command, employee);
-        return Convert.ToInt32(command.ExecuteScalar());
+        return Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken));
     }
 
-    public void Update(Employee employee)
+    public async Task UpdateAsync(Employee employee, CancellationToken cancellationToken = default)
     {
-        using var connection = new NpgsqlConnection(_connectionString);
-        connection.Open();
-        using var command = new NpgsqlCommand(
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
             """
             UPDATE employees SET
                 name = @name,
@@ -188,27 +190,27 @@ public class EmployeeRepository : IEmployeeRepository
             connection);
         AddEmployeeParameters(command, employee);
         command.Parameters.AddWithValue("id", employee.Id ?? 0);
-        command.ExecuteNonQuery();
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    public void Delete(int id)
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        using var connection = new NpgsqlConnection(_connectionString);
-        connection.Open();
-        using var command = new NpgsqlCommand("DELETE FROM employees WHERE id = @id", connection);
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("DELETE FROM employees WHERE id = @id", connection);
         command.Parameters.AddWithValue("id", id);
-        command.ExecuteNonQuery();
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    public void Dismiss(int id)
+    public async Task DismissAsync(int id, CancellationToken cancellationToken = default)
     {
-        using var connection = new NpgsqlConnection(_connectionString);
-        connection.Open();
-        using var command = new NpgsqlCommand(
+        await using var connection = new NpgsqlConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
             "UPDATE employees SET is_dismissed = TRUE WHERE id = @id",
             connection);
         command.Parameters.AddWithValue("id", id);
-        command.ExecuteNonQuery();
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static void AddEmployeeParameters(NpgsqlCommand command, Employee employee)

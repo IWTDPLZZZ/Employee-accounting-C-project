@@ -15,17 +15,21 @@ public class EmployeeService
         _validator = validator;
     }
 
-    public List<Employee> GetFiltered(EmployeeSearchCriteria criteria)
+    public Task<List<Employee>> GetFilteredAsync(
+        EmployeeSearchCriteria criteria,
+        CancellationToken cancellationToken = default)
     {
-        return _employees.GetFiltered(criteria);
+        return _employees.GetFilteredAsync(criteria, cancellationToken);
     }
 
-    public Employee? GetById(int id)
+    public Task<Employee?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return _employees.GetById(id);
+        return _employees.GetByIdAsync(id, cancellationToken);
     }
 
-    public IReadOnlyList<string> Create(Employee employee)
+    public async Task<IReadOnlyList<string>> CreateAsync(
+        Employee employee,
+        CancellationToken cancellationToken = default)
     {
         var errors = _validator.Validate(employee);
         if (errors.Count > 0)
@@ -33,11 +37,13 @@ public class EmployeeService
             return errors;
         }
 
-        employee.Id = _employees.Create(employee);
+        employee.Id = await _employees.CreateAsync(employee, cancellationToken);
         return Array.Empty<string>();
     }
 
-    public IReadOnlyList<string> Update(Employee employee)
+    public async Task<IReadOnlyList<string>> UpdateAsync(
+        Employee employee,
+        CancellationToken cancellationToken = default)
     {
         var errors = _validator.Validate(employee);
         if (errors.Count > 0)
@@ -45,17 +51,17 @@ public class EmployeeService
             return errors;
         }
 
-        _employees.Update(employee);
+        await _employees.UpdateAsync(employee, cancellationToken);
         return Array.Empty<string>();
     }
 
-    public void Delete(int id)
+    public Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        _employees.Delete(id);
+        return _employees.DeleteAsync(id, cancellationToken);
     }
 
-    public void Dismiss(int id)
+    public Task DismissAsync(int id, CancellationToken cancellationToken = default)
     {
-        _employees.Dismiss(id);
+        return _employees.DismissAsync(id, cancellationToken);
     }
 }

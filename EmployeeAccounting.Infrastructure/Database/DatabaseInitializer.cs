@@ -18,37 +18,37 @@ public class DatabaseInitializer : IDatabaseInitializer
             ?? "employee_accounting";
     }
 
-    public void Initialize()
+    public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        EnsureDatabaseExists();
-        EnsureTablesExist();
-        SeedAllDictionaries();
+        await EnsureDatabaseExistsAsync(cancellationToken);
+        await EnsureTablesExistAsync(cancellationToken);
+        await SeedAllDictionariesAsync(cancellationToken);
     }
 
-    private void EnsureDatabaseExists()
+    private async Task EnsureDatabaseExistsAsync(CancellationToken cancellationToken)
     {
-        using var connection = new NpgsqlConnection(_serverConnectionString);
-        connection.Open();
+        await using var connection = new NpgsqlConnection(_serverConnectionString);
+        await connection.OpenAsync(cancellationToken);
 
-        using (var check = new NpgsqlCommand("SELECT 1 FROM pg_database WHERE datname = @dbName", connection))
+        await using (var check = new NpgsqlCommand("SELECT 1 FROM pg_database WHERE datname = @dbName", connection))
         {
             check.Parameters.AddWithValue("dbName", _databaseName);
-            if (check.ExecuteScalar() != null)
+            if (await check.ExecuteScalarAsync(cancellationToken) != null)
             {
                 return;
             }
         }
 
-        using var create = new NpgsqlCommand($"CREATE DATABASE \"{_databaseName}\"", connection);
-        create.ExecuteNonQuery();
+        await using var create = new NpgsqlCommand($"CREATE DATABASE \"{_databaseName}\"", connection);
+        await create.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private void EnsureTablesExist()
+    private async Task EnsureTablesExistAsync(CancellationToken cancellationToken)
     {
-        using var connection = new NpgsqlConnection(_defaultConnectionString);
-        connection.Open();
+        await using var connection = new NpgsqlConnection(_defaultConnectionString);
+        await connection.OpenAsync(cancellationToken);
 
-        using var cmd = new NpgsqlCommand(
+        await using var cmd = new NpgsqlCommand(
             """
             CREATE TABLE IF NOT EXISTS departments (
                 id SERIAL PRIMARY KEY,
@@ -85,82 +85,87 @@ public class DatabaseInitializer : IDatabaseInitializer
             );
             """,
             connection);
-        cmd.ExecuteNonQuery();
+        await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private void SeedAllDictionaries()
+    private async Task SeedAllDictionariesAsync(CancellationToken cancellationToken)
     {
-        using var connection = new NpgsqlConnection(_defaultConnectionString);
-        connection.Open();
+        await using var connection = new NpgsqlConnection(_defaultConnectionString);
+        await connection.OpenAsync(cancellationToken);
 
-        SeedDepartments(connection);
-        SeedPosts(connection);
-        SeedCities(connection);
+        await SeedDepartmentsAsync(connection, cancellationToken);
+        await SeedPostsAsync(connection, cancellationToken);
+        await SeedCitiesAsync(connection, cancellationToken);
     }
 
-    private static void SeedDepartments(NpgsqlConnection connection)
+    private static async Task SeedDepartmentsAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
     {
-        if (!IsTableEmpty(connection, "departments"))
+        if (!await IsTableEmptyAsync(connection, "departments", cancellationToken))
         {
             return;
         }
 
-        foreach (var name in ReadNonEmptyLines("department.csv"))
+        foreach (var name in await ReadNonEmptyLinesAsync("department.csv", cancellationToken))
         {
-            using var cmd = new NpgsqlCommand("INSERT INTO departments (name) VALUES (@name)", connection);
+            await using var cmd = new NpgsqlCommand("INSERT INTO departments (name) VALUES (@name)", connection);
             cmd.Parameters.AddWithValue("name", name);
-            cmd.ExecuteNonQuery();
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
     }
 
-    private static void SeedPosts(NpgsqlConnection connection)
+    private static async Task SeedPostsAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
     {
-        if (!IsTableEmpty(connection, "posts"))
+        if (!await IsTableEmptyAsync(connection, "posts", cancellationToken))
         {
             return;
         }
 
-        foreach (var line in ReadNonEmptyLines("post.csv"))
+        foreach (var line in await ReadNonEmptyLinesAsync("post.csv", cancellationToken))
         {
             var parts = line.Split(';', 2);
             var name = parts[0].Trim();
             var description = parts.Length > 1 ? parts[1].Trim() : string.Empty;
 
-            using var cmd = new NpgsqlCommand(
+            await using var cmd = new NpgsqlCommand(
                 "INSERT INTO posts (name, description) VALUES (@name, @description)",
                 connection);
             cmd.Parameters.AddWithValue("name", name);
             cmd.Parameters.AddWithValue("description", description);
-            cmd.ExecuteNonQuery();
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
     }
 
-    private static void SeedCities(NpgsqlConnection connection)
+    private static async Task SeedCitiesAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
     {
-        if (!IsTableEmpty(connection, "cities"))
+        if (!await IsTableEmptyAsync(connection, "cities", cancellationToken))
         {
             return;
         }
 
-        foreach (var name in ReadNonEmptyLines("city.csv"))
+        foreach (var name in await ReadNonEmptyLinesAsync("city.csv", cancellationToken))
         {
-            using var cmd = new NpgsqlCommand("INSERT INTO cities (name) VALUES (@name)", connection);
+            await using var cmd = new NpgsqlCommand("INSERT INTO cities (name) VALUES (@name)", connection);
             cmd.Parameters.AddWithValue("name", name);
-            cmd.ExecuteNonQuery();
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
     }
 
-    private static bool IsTableEmpty(NpgsqlConnection connection, string tableName)
+    private static async Task<bool> IsTableEmptyAsync(
+        NpgsqlConnection connection,
+        string tableName,
+        CancellationToken cancellationToken)
     {
-        using var cmd = new NpgsqlCommand($"SELECT COUNT(*) FROM {tableName}", connection);
-        return Convert.ToInt64(cmd.ExecuteScalar()) == 0;
+        await using var cmd = new NpgsqlCommand($"SELECT COUNT(*) FROM {tableName}", connection);
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync(cancellationToken)) == 0;
     }
 
-    private static IEnumerable<string> ReadNonEmptyLines(string fileName)
+    private static async Task<string[]> ReadNonEmptyLinesAsync(string fileName, CancellationToken cancellationToken)
     {
-        return File.ReadAllLines(ResolveCsvPath(fileName), Encoding.UTF8)
+        var lines = await File.ReadAllLinesAsync(ResolveCsvPath(fileName), Encoding.UTF8, cancellationToken);
+        return lines
             .Select(line => line.Trim())
-            .Where(line => line.Length > 0);
+            .Where(line => line.Length > 0)
+            .ToArray();
     }
 
     private static string ResolveCsvPath(string fileName)
