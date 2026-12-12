@@ -20,16 +20,16 @@ static class Program
                 .AddJsonFile("appsettings.json", optional: false)
                 .Build();
 
-            var serverConnection = configuration.GetConnectionString("ServerConnection")
-                ?? throw new InvalidOperationException("В appsettings.json нет строки ServerConnection.");
             var defaultConnection = configuration.GetConnectionString("DefaultConnection")
                 ?? throw new InvalidOperationException("В appsettings.json нет строки DefaultConnection.");
 
-            IDatabaseInitializer initializer = new DatabaseInitializer(serverConnection, defaultConnection);
+            var dbContextFactory = new AppDbContextFactory(defaultConnection);
+
+            IDatabaseInitializer initializer = new DatabaseInitializer(dbContextFactory);
             Task.Run(() => initializer.InitializeAsync()).GetAwaiter().GetResult();
 
-            IEmployeeRepository employeeRepository = new EmployeeRepository(defaultConnection);
-            IDictionaryRepository dictionaryRepository = new DictionaryRepository(defaultConnection);
+            IEmployeeRepository employeeRepository = new EmployeeRepository(dbContextFactory);
+            IDictionaryRepository dictionaryRepository = new DictionaryRepository(dbContextFactory);
             var employeeService = new EmployeeService(employeeRepository, new EmployeeValidator());
 
             System.Windows.Forms.Application.Run(new MainForm(employeeService, dictionaryRepository));
