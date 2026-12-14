@@ -1,20 +1,15 @@
-using EmployeeAccounting.Application.Interfaces;
-using EmployeeAccounting.Application.Models;
-using EmployeeAccounting.Application.Services;
-using EmployeeAccounting.Domain.Entities;
+using EmployeeAccounting.Api;
 
 namespace EmployeeAccounting.Forms;
 
 public partial class MainForm : Form
 {
-    private readonly EmployeeService _employees;
-    private readonly IDictionaryRepository _dictionaries;
+    private readonly EmployeeApiClient _apiClient;
     private readonly ToolTip _tips = new();
 
-    public MainForm(EmployeeService employees, IDictionaryRepository dictionaries)
+    public MainForm(EmployeeApiClient apiClient)
     {
-        _employees = employees;
-        _dictionaries = dictionaries;
+        _apiClient = apiClient;
         InitializeComponent();
     }
 
@@ -31,8 +26,8 @@ public partial class MainForm : Form
         ActionButton.Setup(btnAdd, "+", "Добавить", "Открыть пустую карточку и создать работника.", _tips);
         ActionButton.Setup(btnOpen, "▣", "Карточка", "Открыть сведения выбранного работника. В списке данные не редактируются.", _tips);
         ActionButton.Setup(btnDismiss, "–", "Уволить", "Отметить работника уволенным, не удаляя запись.", _tips);
-        ActionButton.Setup(btnDelete, "×", "Удалить", "Удалить выбранную запись работника из базы.", _tips);
-        ActionButton.Setup(btnRefresh, "↻", "Обновить", "Заново загрузить список из базы данных.", _tips);
+        ActionButton.Setup(btnDelete, "×", "Удалить", "Удалить выбранную запись работника.", _tips);
+        ActionButton.Setup(btnRefresh, "↻", "Обновить", "Заново загрузить список с сервера.", _tips);
         ActionButton.Setup(btnFilter, "⌕", "Найти", "Искать по ФИО, периоду даты рождения и подразделению.", _tips);
         _tips.SetToolTip(chkBirthFrom, "Если включено, в поиск попадёт дата рождения не раньше этой даты.");
         _tips.SetToolTip(chkBirthTo, "Если включено, в поиск попадёт дата рождения не позже этой даты.");
@@ -61,16 +56,16 @@ public partial class MainForm : Form
     {
         try
         {
-            var departments = await _dictionaries.GetDepartmentsAsync();
-            departments.Insert(0, new Department(0, "Все отделы"));
-            cmbDepartment.DisplayMember = nameof(Department.Name);
-            cmbDepartment.ValueMember = nameof(Department.Id);
+            var departments = await _apiClient.GetDepartmentsAsync();
+            departments.Insert(0, new DepartmentDto(0, "Все отделы"));
+            cmbDepartment.DisplayMember = nameof(DepartmentDto.Name);
+            cmbDepartment.ValueMember = nameof(DepartmentDto.Id);
             cmbDepartment.DataSource = departments;
 
-            var posts = await _dictionaries.GetPostsAsync();
-            posts.Insert(0, new Post(0, "Все должности", string.Empty));
-            cmbPost.DisplayMember = nameof(Post.Name);
-            cmbPost.ValueMember = nameof(Post.Id);
+            var posts = await _apiClient.GetPostsAsync();
+            posts.Insert(0, new PostDto(0, "Все должности", string.Empty));
+            cmbPost.DisplayMember = nameof(PostDto.Name);
+            cmbPost.ValueMember = nameof(PostDto.Id);
             cmbPost.DataSource = posts;
         }
         catch (Exception ex)
@@ -92,7 +87,7 @@ public partial class MainForm : Form
             }
 
             UseWaitCursor = true;
-            var criteria = new EmployeeSearchCriteria
+            var filter = new EmployeeSearchFilter
             {
                 FullName = txtSearch.Text.Trim(),
                 BirthDateFrom = chkBirthFrom.Checked ? dtpBirthFrom.Value.Date : null,
@@ -102,17 +97,17 @@ public partial class MainForm : Form
                 IncludeDismissed = chkShowDismissed.Checked
             };
 
-            var list = await _employees.GetFilteredAsync(criteria);
+            var list = await _apiClient.GetEmployeesAsync(filter);
             dgvEmployees.Rows.Clear();
             foreach (var employee in list)
             {
                 var rowIndex = dgvEmployees.Rows.Add(
-                    employee.Id ?? 0,
+                    employee.Id,
                     $"{employee.Surname} {employee.Name} {employee.MiddleName}",
                     employee.BirthDate.ToString("dd.MM.yyyy"),
-                    employee.BirthPlace?.Name ?? string.Empty,
-                    employee.Post?.Name ?? string.Empty,
-                    employee.Department?.Name ?? string.Empty,
+                    employee.BirthPlaceName,
+                    employee.PostName ?? string.Empty,
+                    employee.DepartmentName ?? string.Empty,
                     employee.Salary.ToString("0.00"),
                     employee.IsDismissed ? "Уволен" : "Работает");
                 if (employee.IsDismissed)
@@ -146,7 +141,7 @@ public partial class MainForm : Form
     {
         try
         {
-            using var form = new EmployeeDetailsForm(_employees, _dictionaries, employeeId);
+            using var form = new EmployeeDetailsForm(_apiClient, employeeId);
             if (form.ShowDialog(this) == DialogResult.OK)
             {
                 await ReloadEmployeesAsync();
@@ -205,7 +200,7 @@ public partial class MainForm : Form
         try
         {
             UseWaitCursor = true;
-            await _employees.DismissAsync(id.Value);
+            await _apiClient.DismissEmployeeAsync(id.Value);
             await ReloadEmployeesAsync();
         }
         catch (Exception ex)
@@ -238,7 +233,7 @@ public partial class MainForm : Form
         try
         {
             UseWaitCursor = true;
-            await _employees.DeleteAsync(id.Value);
+            await _apiClient.DeleteEmployeeAsync(id.Value);
             await ReloadEmployeesAsync();
         }
         catch (Exception ex)

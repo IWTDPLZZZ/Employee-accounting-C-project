@@ -1,26 +1,19 @@
-using EmployeeAccounting.Application.Interfaces;
-using EmployeeAccounting.Application.Services;
-using EmployeeAccounting.Domain.Entities;
+using EmployeeAccounting.Api;
 
 namespace EmployeeAccounting.Forms;
 
 public partial class EmployeeDetailsForm : Form
 {
     private const long MaxPhotoSizeBytes = 10 * 1024 * 1024;
-    private readonly EmployeeService _employees;
-    private readonly IDictionaryRepository _dictionaries;
+    private readonly EmployeeApiClient _apiClient;
     private readonly int? _employeeId;
     private readonly ToolTip _tips = new();
     private byte[]? _photo;
     private bool _isDismissed;
 
-    public EmployeeDetailsForm(
-        EmployeeService employees,
-        IDictionaryRepository dictionaries,
-        int? employeeId)
+    public EmployeeDetailsForm(EmployeeApiClient apiClient, int? employeeId)
     {
-        _employees = employees;
-        _dictionaries = dictionaries;
+        _apiClient = apiClient;
         _employeeId = employeeId;
         InitializeComponent();
         SetupButtons();
@@ -58,36 +51,36 @@ public partial class EmployeeDetailsForm : Form
 
     private void SetupButtons()
     {
-        ActionButton.Setup(btnSave, "✓", "Сохранить", "Проверить данные и записать карточку в базу.", _tips);
+        ActionButton.Setup(btnSave, "✓", "Сохранить", "Проверить данные и отправить карточку на сервер.", _tips);
         ActionButton.Setup(btnCancel, "×", "Отмена", "Закрыть карточку без сохранения.", _tips);
         ActionButton.Setup(btnPhoto, "▣", "Фото", "Загрузить фотографию работника. Размер файла не больше 10 МБ.", _tips);
-        ActionButton.Setup(btnReload, "↻", "Обновить", "Заново заполнить поля значениями из базы данных.", _tips);
+        ActionButton.Setup(btnReload, "↻", "Обновить", "Заново заполнить поля значениями с сервера.", _tips);
     }
 
     private async Task LoadDictionariesAsync()
     {
-        var cities = await _dictionaries.GetCitiesAsync();
-        cities.Insert(0, new City(0, "Не выбрано", string.Empty));
-        cmbBirthPlace.DisplayMember = nameof(City.Name);
-        cmbBirthPlace.ValueMember = nameof(City.Id);
+        var cities = await _apiClient.GetCitiesAsync();
+        cities.Insert(0, new CityDto(0, "Не выбрано"));
+        cmbBirthPlace.DisplayMember = nameof(CityDto.Name);
+        cmbBirthPlace.ValueMember = nameof(CityDto.Id);
         cmbBirthPlace.DataSource = cities;
 
-        var posts = await _dictionaries.GetPostsAsync();
-        posts.Insert(0, new Post(0, "Не выбрано", string.Empty));
-        cmbPost.DisplayMember = nameof(Post.Name);
-        cmbPost.ValueMember = nameof(Post.Id);
+        var posts = await _apiClient.GetPostsAsync();
+        posts.Insert(0, new PostDto(0, "Не выбрано", string.Empty));
+        cmbPost.DisplayMember = nameof(PostDto.Name);
+        cmbPost.ValueMember = nameof(PostDto.Id);
         cmbPost.DataSource = posts;
 
-        var departments = await _dictionaries.GetDepartmentsAsync();
-        departments.Insert(0, new Department(0, "Не выбрано"));
-        cmbDepartment.DisplayMember = nameof(Department.Name);
-        cmbDepartment.ValueMember = nameof(Department.Id);
+        var departments = await _apiClient.GetDepartmentsAsync();
+        departments.Insert(0, new DepartmentDto(0, "Не выбрано"));
+        cmbDepartment.DisplayMember = nameof(DepartmentDto.Name);
+        cmbDepartment.ValueMember = nameof(DepartmentDto.Id);
         cmbDepartment.DataSource = departments;
     }
 
     private async Task LoadEmployeeAsync(int id)
     {
-        var employee = await _employees.GetByIdAsync(id);
+        var employee = await _apiClient.GetEmployeeByIdAsync(id);
         if (employee == null)
         {
             MessageBox.Show("Сотрудник не найден.", "Карточка сотрудника",
@@ -165,9 +158,8 @@ public partial class EmployeeDetailsForm : Form
 
     private async void BtnSave_Click(object? sender, EventArgs e)
     {
-        var employee = new Employee
+        var request = new SaveEmployeeRequest
         {
-            Id = _employeeId ?? 0,
             Surname = txtSurname.Text.Trim(),
             Name = txtName.Text.Trim(),
             MiddleName = txtMiddleName.Text.Trim(),
@@ -189,9 +181,9 @@ public partial class EmployeeDetailsForm : Form
             btnSave.Enabled = false;
             UseWaitCursor = true;
 
-            var errors = employee.Id == 0
-                ? await _employees.CreateAsync(employee)
-                : await _employees.UpdateAsync(employee);
+            var errors = _employeeId == null
+                ? await _apiClient.CreateEmployeeAsync(request)
+                : await _apiClient.UpdateEmployeeAsync(_employeeId.Value, request);
 
             if (errors.Count > 0)
             {

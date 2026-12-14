@@ -14,21 +14,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\EmployeeAccounting.Domain\EmployeeAccounting.Domain.csproj" />
-    <ProjectReference Include="..\EmployeeAccounting.Application\EmployeeAccounting.Application.csproj" />
-    <ProjectReference Include="..\EmployeeAccounting.Infrastructure\EmployeeAccounting.Infrastructure.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Include="..\EmployeeAccounting.Infrastructure\csv\*.csv" Link="csv\%(Filename)%(Extension)">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
   </ItemGroup>
 
 </Project>
