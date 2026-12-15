@@ -180,6 +180,25 @@ public class EmployeeApiClient : IDisposable
         await EnsureSuccessAsync(response, cancellationToken);
     }
 
+    public async Task<GeneratedDocumentDto> DownloadEmployeeDocumentAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await _httpClient.GetAsync($"api/employees/{id}/document", cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            throw new InvalidOperationException("Сотрудник не найден.");
+        }
+
+        await EnsureSuccessAsync(response, cancellationToken);
+        var content = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        var fileName = response.Content.Headers.ContentDisposition?.FileNameStar
+            ?? response.Content.Headers.ContentDisposition?.FileName?.Trim('"')
+            ?? $"employee_{id}.docx";
+
+        return new GeneratedDocumentDto(content, fileName);
+    }
+
     public void Dispose()
     {
         _httpClient.Dispose();

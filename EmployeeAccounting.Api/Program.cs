@@ -2,6 +2,7 @@ using EmployeeAccounting.Api.Middleware;
 using EmployeeAccounting.Application.Interfaces;
 using EmployeeAccounting.Application.Services;
 using EmployeeAccounting.Infrastructure.Database;
+using EmployeeAccounting.Infrastructure.Documents;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 
@@ -14,8 +15,11 @@ builder.Services.AddDbContextFactory<AppDbContext>(options => options.UseNpgsql(
 builder.Services.AddScoped<IDatabaseInitializer, DatabaseInitializer>();
 builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 builder.Services.AddScoped<IDictionaryRepository, DictionaryRepository>();
+builder.Services.AddScoped<IDocumentTemplateRepository, DocumentTemplateRepository>();
+builder.Services.AddTransient<IEmployeeDocumentGenerator, AsposeEmployeeDocumentGenerator>();
 builder.Services.AddTransient<EmployeeValidator>();
 builder.Services.AddScoped<EmployeeService>();
+builder.Services.AddScoped<EmployeeDocumentService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

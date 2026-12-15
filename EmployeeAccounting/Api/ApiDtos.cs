@@ -74,3 +74,5 @@ public class ApiErrorResponse
     public List<string>? Errors { get; set; }
     public string? Error { get; set; }
 }
+
+public record GeneratedDocumentDto(byte[] Content, string FileName);

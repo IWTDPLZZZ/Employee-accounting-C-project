@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using EmployeeAccounting.Api;
 
 namespace EmployeeAccounting.Forms;
@@ -33,6 +34,7 @@ public partial class EmployeeDetailsForm : Form
             else
             {
                 dtpBirthDate.Checked = false;
+                btnDocument.Enabled = false;
                 btnReload.Enabled = false;
             }
         }
@@ -54,6 +56,7 @@ public partial class EmployeeDetailsForm : Form
         ActionButton.Setup(btnSave, "✓", "Сохранить", "Проверить данные и отправить карточку на сервер.", _tips);
         ActionButton.Setup(btnCancel, "×", "Отмена", "Закрыть карточку без сохранения.", _tips);
         ActionButton.Setup(btnPhoto, "▣", "Фото", "Загрузить фотографию работника. Размер файла не больше 10 МБ.", _tips);
+        ActionButton.Setup(btnDocument, "⎙", "Документ", "Сформировать карточку сотрудника в формате Word (.docx) для печати.", _tips);
         ActionButton.Setup(btnReload, "↻", "Обновить", "Заново заполнить поля значениями с сервера.", _tips);
     }
 
@@ -229,6 +232,48 @@ public partial class EmployeeDetailsForm : Form
         {
             UseWaitCursor = false;
             btnReload.Enabled = true;
+        }
+    }
+
+    private async void BtnDocument_Click(object? sender, EventArgs e)
+    {
+        if (_employeeId == null)
+        {
+            return;
+        }
+
+        try
+        {
+            btnDocument.Enabled = false;
+            UseWaitCursor = true;
+
+            var document = await _apiClient.DownloadEmployeeDocumentAsync(_employeeId.Value);
+            using var dialog = new SaveFileDialog
+            {
+                Filter = "Документ Word|*.docx",
+                FileName = document.FileName
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            await File.WriteAllBytesAsync(dialog.FileName, document.Content);
+            if (MessageBox.Show("Документ сохранён. Открыть его сейчас?", "Документ",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+            {
+                Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Не удалось сформировать документ.\n\n" + ex.Message,
+                "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            UseWaitCursor = false;
+            btnDocument.Enabled = true;
         }
     }
 

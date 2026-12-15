@@ -23,6 +23,7 @@ partial class MainForm
     private DataGridView dgvEmployees = null!;
     private Button btnAdd = null!;
     private Button btnOpen = null!;
+    private Button btnDocument = null!;
     private Button btnDismiss = null!;
     private Button btnRefresh = null!;
 
@@ -57,6 +58,7 @@ partial class MainForm
         dgvEmployees = new DataGridView();
         btnAdd = new Button();
         btnOpen = new Button();
+        btnDocument = new Button();
         btnDismiss = new Button();
         btnRefresh = new Button();
         ((System.ComponentModel.ISupportInitialize)dgvEmployees).BeginInit();
@@ -170,28 +172,35 @@ partial class MainForm
         btnAdd.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnAdd.Location = new Point(16, 564);
         btnAdd.Name = "btnAdd";
-        btnAdd.Size = new Size(140, 28);
+        btnAdd.Size = new Size(116, 28);
         btnAdd.Text = "Добавить";
         btnAdd.Click += BtnAdd_Click;
 
         btnOpen.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        btnOpen.Location = new Point(168, 564);
+        btnOpen.Location = new Point(140, 564);
         btnOpen.Name = "btnOpen";
-        btnOpen.Size = new Size(160, 28);
+        btnOpen.Size = new Size(128, 28);
         btnOpen.Text = "Открыть карточку";
         btnOpen.Click += BtnOpen_Click;
 
+        btnDocument.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        btnDocument.Location = new Point(276, 564);
+        btnDocument.Name = "btnDocument";
+        btnDocument.Size = new Size(132, 28);
+        btnDocument.Text = "Документ";
+        btnDocument.Click += BtnDocument_Click;
+
         btnDismiss.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        btnDismiss.Location = new Point(340, 564);
+        btnDismiss.Location = new Point(416, 564);
         btnDismiss.Name = "btnDismiss";
-        btnDismiss.Size = new Size(140, 28);
+        btnDismiss.Size = new Size(116, 28);
         btnDismiss.Text = "Уволить";
         btnDismiss.Click += BtnDismiss_Click;
 
         btnDelete.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        btnDelete.Location = new Point(492, 564);
+        btnDelete.Location = new Point(540, 564);
         btnDelete.Name = "btnDelete";
-        btnDelete.Size = new Size(140, 28);
+        btnDelete.Size = new Size(116, 28);
         btnDelete.Text = "Удалить";
         btnDelete.Click += BtnDelete_Click;
 
@@ -210,6 +219,7 @@ partial class MainForm
         Controls.Add(dgvEmployees);
         Controls.Add(btnAdd);
         Controls.Add(btnOpen);
+        Controls.Add(btnDocument);
         Controls.Add(btnDismiss);
         Controls.Add(btnDelete);
         Controls.Add(btnRefresh);

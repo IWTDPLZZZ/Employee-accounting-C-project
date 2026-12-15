@@ -10,10 +10,12 @@ namespace EmployeeAccounting.Api.Controllers;
 public class EmployeesController : ControllerBase
 {
     private readonly EmployeeService _employees;
+    private readonly EmployeeDocumentService _documents;
 
-    public EmployeesController(EmployeeService employees)
+    public EmployeesController(EmployeeService employees, EmployeeDocumentService documents)
     {
         _employees = employees;
+        _documents = documents;
     }
 
     [HttpGet]
@@ -59,6 +61,23 @@ public class EmployeesController : ControllerBase
         }
 
         return Ok(employee.ToDetailsDto());
+    }
+
+    [HttpGet("{id:int}/document")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetDocument(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await _documents.GenerateEmployeeCardAsync(id, cancellationToken);
+        if (result == null)
+        {
+            return NotFound();
+        }
+
+        return File(
+            result.Value.Content,
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            result.Value.FileName);
     }
 
     [HttpPost]

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using EmployeeAccounting.Api;
 
 namespace EmployeeAccounting.Forms;
@@ -25,6 +26,7 @@ public partial class MainForm : Form
     {
         ActionButton.Setup(btnAdd, "+", "Добавить", "Открыть пустую карточку и создать работника.", _tips);
         ActionButton.Setup(btnOpen, "▣", "Карточка", "Открыть сведения выбранного работника. В списке данные не редактируются.", _tips);
+        ActionButton.Setup(btnDocument, "⎙", "Документ", "Сформировать карточку сотрудника в формате Word (.docx) для печати.", _tips);
         ActionButton.Setup(btnDismiss, "–", "Уволить", "Отметить работника уволенным, не удаляя запись.", _tips);
         ActionButton.Setup(btnDelete, "×", "Удалить", "Удалить выбранную запись работника.", _tips);
         ActionButton.Setup(btnRefresh, "↻", "Обновить", "Заново загрузить список с сервера.", _tips);
@@ -171,6 +173,51 @@ public partial class MainForm : Form
         }
 
         await OpenCardAsync(id);
+    }
+
+    private async void BtnDocument_Click(object? sender, EventArgs e)
+    {
+        var id = SelectedEmployeeId();
+        if (id == null)
+        {
+            MessageBox.Show("Выберите сотрудника в списке.", "Документ",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        try
+        {
+            btnDocument.Enabled = false;
+            UseWaitCursor = true;
+
+            var document = await _apiClient.DownloadEmployeeDocumentAsync(id.Value);
+            using var dialog = new SaveFileDialog
+            {
+                Filter = "Документ Word|*.docx",
+                FileName = document.FileName
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            await File.WriteAllBytesAsync(dialog.FileName, document.Content);
+            if (MessageBox.Show("Документ сохранён. Открыть его сейчас?", "Документ",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+            {
+                Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Не удалось сформировать документ.\n\n" + ex.Message,
+                "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            UseWaitCursor = false;
+            btnDocument.Enabled = true;
+        }
     }
 
     private async void DgvEmployees_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)

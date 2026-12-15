@@ -36,6 +36,7 @@ partial class EmployeeDetailsForm
     private PictureBox picPhoto = null!;
     private Button btnPhoto = null!;
     private Label lblStatus = null!;
+    private Button btnDocument = null!;
     private Button btnReload = null!;
     private Button btnSave = null!;
     private Button btnCancel = null!;
@@ -84,6 +85,7 @@ partial class EmployeeDetailsForm
         picPhoto = new PictureBox();
         btnPhoto = new Button();
         lblStatus = new Label();
+        btnDocument = new Button();
         btnReload = new Button();
         btnSave = new Button();
         btnCancel = new Button();
@@ -240,6 +242,12 @@ partial class EmployeeDetailsForm
         lblStatus.Location = new Point(454, 348);
         lblStatus.Text = "Статус: работает";
 
+        btnDocument.Location = new Point(454, 418);
+        btnDocument.Size = new Size(248, 32);
+        btnDocument.Name = "btnDocument";
+        btnDocument.Text = "Документ";
+        btnDocument.Click += BtnDocument_Click;
+
         btnReload.Location = new Point(454, 464);
         btnReload.Size = new Size(248, 32);
         btnReload.Name = "btnReload";
@@ -264,6 +272,7 @@ partial class EmployeeDetailsForm
         Controls.Add(grpJob);
         Controls.Add(grpPhoto);
         Controls.Add(lblStatus);
+        Controls.Add(btnDocument);
         Controls.Add(btnReload);
         Controls.Add(btnSave);
         Controls.Add(btnCancel);
