@@ -8,6 +8,11 @@ using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = 16 * 1024 * 1024;
+});
+
 var defaultConnection = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("В конфигурации нет строки DefaultConnection.");
 
@@ -46,23 +51,41 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+var httpsPort = builder.Configuration.GetValue<int?>("HttpsRedirection:HttpsPort");
 builder.Services.AddHttpsRedirection(options =>
 {
     options.RedirectStatusCode = StatusCodes.Status307TemporaryRedirect;
+    if (httpsPort is > 0)
+    {
+        options.HttpsPort = httpsPort.Value;
+    }
 });
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
+const int maxInitAttempts = 5;
+for (var attempt = 1; ; attempt++)
 {
-    var initializer = scope.ServiceProvider.GetRequiredService<IDatabaseInitializer>();
-    await initializer.InitializeAsync();
+    try
+    {
+        using var scope = app.Services.CreateScope();
+        var initializer = scope.ServiceProvider.GetRequiredService<IDatabaseInitializer>();
+        await initializer.InitializeAsync();
+        break;
+    }
+    catch (Exception ex) when (attempt < maxInitAttempts)
+    {
+        app.Logger.LogWarning(ex, "Database initialization attempt {Attempt} failed, retrying...", attempt);
+        await Task.Delay(TimeSpan.FromSeconds(2));
+    }
 }
 
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseHttpsRedirection();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseMiddleware<ApiTokenMiddleware>();
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapControllers();
 
 app.Run();

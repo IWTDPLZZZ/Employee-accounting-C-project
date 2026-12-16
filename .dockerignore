@@ -1,0 +1,15 @@
+.git
+.vs
+.idea
+.vscode
+**/bin
+**/obj
+EmployeeAccounting/
+certs/
+scripts/
+/*.docx
+*.md
+.env
+.DS_Store
+**/appsettings.json
+**/appsettings.*.json

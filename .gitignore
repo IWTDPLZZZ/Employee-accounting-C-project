@@ -43,3 +43,4 @@ appsettings.*.json
 .env
 *.pfx
 *.key
+certs/
