@@ -72,7 +72,7 @@
 
 1. Клонировать репозиторий и перейти в каталог проекта:
    ```bash
-   git clone -b main https://github.com/IWTDPLZZZ/Employee-accounting-C-project.git
+   git clone -b main https://github.com/youdancelikethejunysky/Employee-accounting-C-project.git
    cd Employee-accounting-C-project
    ```
 
@@ -164,3 +164,74 @@
 
 - **CI (`ci`)** — запускается автоматически при каждом `push` и `pull_request` в ветки `Develop` и `main`, а также вручную (`workflow_dispatch`). Выполняет `dotnet restore`, сборку всего решения в конфигурации `Release` и тестовую сборку Docker-образа API.
 - **CD (`cd`)** — запускается после успешного прохождения `ci` при пуше в ветку `main` или при ручном запуске (`workflow_dispatch`). Публикует Docker-образ серверной части в GitHub Container Registry (`ghcr.io/<owner>/employee-accounting-api`) с тегами `latest` и SHA коммита, а также собирает клиент WinForms под `win-x64` и прикрепляет его как артефакт `EmployeeAccounting-WinForms-win-x64`.
+
+## Полная пошаговая инструкция запуска
+
+Ниже приведён полный порядок действий от скачивания готовой серверной ВМ до запуска и проверки десктопного клиента на Windows 11.
+
+### Шаг 1. Скачивание и запуск виртуальной машины (VMware Workstation на Windows)
+
+1. Скачать образ виртуальной машины `EmployeeAccounting-Server-x64.ova` из GitHub Releases:
+   https://github.com/youdancelikethejunysky/Employee-accounting-C-project/releases/download/v1.0/EmployeeAccounting-Server-x64.ova
+2. Открыть VMware Workstation и импортировать образ (`File -> Open` -> выбрать `EmployeeAccounting-Server-x64.ova`).
+3. Запустить виртуальную машину (`Power on this virtual machine`).
+4. Дождаться полной загрузки Ubuntu Server. На экране консоли ВМ (до входа в систему) выведется её IP-адрес (`VM IPv4`), данные входа и SHA-256 отпечаток сертификата. При необходимости можно войти под пользователем `project` с паролем `aboba` и выполнить `hostname -I`.
+5. Проверить с Windows-хоста (в PowerShell), что API внутри ВМ отвечает:
+   ```powershell
+   curl.exe -sk https://<IP_ВМ>:5001/health
+   ```
+   Ожидаемый ответ: `{"status":"ok"}`. Документация Swagger доступна в браузере по адресу `https://<IP_ВМ>:5001/swagger`.
+
+### Шаг 2. Получение клиента WinForms на Windows 11
+
+На Windows 11 должен быть установлен `.NET 10 SDK` (для запуска из исходников) или `.NET 10 Windows Desktop Runtime` (для готовой сборки). Выберите один из способов:
+
+- **Вариант А (из исходного кода):**
+  ```powershell
+  git clone -b main https://github.com/youdancelikethejunysky/Employee-accounting-C-project.git
+  cd Employee-accounting-C-project
+  ```
+- **Вариант Б (готовый билд из CI/CD):**
+  В репозитории открыть вкладку **Actions** -> последний успешный запуск workflow **CI/CD** на ветке `main` -> скачать и распаковать артефакт `EmployeeAccounting-WinForms-win-x64`.
+
+### Шаг 3. Настройка `appsettings.json`
+
+В папке `EmployeeAccounting/` (при запуске из исходников) или рядом с `EmployeeAccounting.exe` (при запуске готовой сборки) создать файл `appsettings.json`, подставив IP-адрес вашей ВМ из Шага 1:
+
+```json
+{
+  "Api": {
+    "BaseUrl": "https://<IP_ВМ>:5001",
+    "Token": "aboba",
+    "CertificatePath": "",
+    "CertificateThumbprint": "C8:FC:B3:40:4D:51:E2:D1:86:7E:76:9A:6F:D2:59:77:48:6E:24:91:FB:46:09:4E:4C:D8:D4:A3:15:39:7A:D8",
+    "AllowSelfSignedCertificate": false
+  }
+}
+```
+
+### Шаг 4. Запуск и проверка приложения
+
+1. Запустить клиент:
+   - Из исходников (в PowerShell):
+     ```powershell
+     cd EmployeeAccounting
+     dotnet run
+     ```
+   - Либо из готовой сборки: запустить `EmployeeAccounting.exe`.
+2. Проверить основные сценарии в открывшемся окне:
+   - В таблице сразу отображаются предзагруженные активные сотрудники (4 записи), а при включении фильтра «Показать уволенных» добавляется 5-я уволенная запись.
+   - Работают фильтры по ФИО, периоду даты рождения, отделу и должности.
+   - Работает создание и редактирование карточки (включая загрузку фотографии до 10 МБ) и увольнение/удаление.
+   - Кнопка формирования документа выгружает заполненную карточку сотрудника в формате `.docx` (Aspose.Words).
+
+### Шаг 5. Диагностика сервера (при необходимости)
+
+Если сервер не отвечает, можно подключиться к ВМ по SSH или через консоль VMware (логин `project`, пароль `aboba`):
+
+```bash
+cd ~/employee-accounting
+docker compose ps
+docker compose logs --tail=50 api
+docker compose up -d
+```
